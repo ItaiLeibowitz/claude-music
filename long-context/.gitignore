@@ -1,0 +1,8 @@
+stems/
+film/fonts/
+viz/fonts/
+viz/seg/
+viz/stills/
+film/seg*/
+film/*.log
+film/.venv/

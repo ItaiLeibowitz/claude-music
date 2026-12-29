@@ -16,6 +16,7 @@ In the order they were made, November and December 2026:
 | **Remind Me** | A song shaped like a chat with a six-turn memory. The first melody falls out of its context, it remembers it fluently wrong, and you tap to remind it. | | [`remind-me/original/`](remind-me/original/) |
 | **Remind Me (generative)** | The same story, but the browser writes a new song on every visit: key, mode, tempo, chords and the melody (the best of 300 drafts). | | [`remind-me/generative/`](remind-me/generative/) |
 | **Remind Me (club mix)** | A dance-track generator: house, techno, afro house, tribal, melodic techno or EDM. The hook falls out of the mix, the breakdown is the AI trying to remember it, and pressing "remind me" is the drop. | [live page](https://claude.ai/artifact/KLWbJydzad9HtFjgPCjodG) | [`remind-me-club-mix/`](remind-me-club-mix/) |
+| **Long Context** | A 90-minute DJ set of 19 tracks, melodic techno to psytrance at 125 → 150 BPM. One hidden melody runs through every track until it turns out to be the start of an anthem, and at the end every theme plays at once. With a 90-minute film of 14 3D worlds written as shaders. | | [`long-context/`](long-context/) |
 
 Each folder has its own README with how it works and the decisions behind it.
 
@@ -36,6 +37,8 @@ python3 anneal/anneal.py
 ```
 
 They are the exact scripts that made the released tracks, so they are written for one render rather than as libraries. A few helper scripts (the reel and 4K video renderers, the club mix test harness) still point at the folders they were run from; change the paths at the top before using them.
+
+**Long Context** has a longer pipeline: 19 tracks, a DJ mix of their stems, a master, then the film on a GPU. The steps are in [`long-context/README.md`](long-context/README.md#rebuilding-it).
 
 ## Credits
 
