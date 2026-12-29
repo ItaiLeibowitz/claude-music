@@ -6,10 +6,11 @@ The rule for every piece: **no samples of other music and no AI music models** (
 
 ## The pieces
 
-In the order they were made, December 2026:
+In the order they were made, November and December 2026:
 
 | Piece | What it is | Listen | Code |
 |---|---|---|---|
+| **Overflow** | A 6:40 dark melodic techno love song that keeps filling with light until it spills over. A heartbeat that doubles into the kick, a melody whose leaps keep growing, and a key change into the last drop. Visuals driven by the score itself. | [live page](https://claude.ai/artifact/FtqwBFSSBy17kqNPfHVoSD) · [YouTube](https://youtu.be/nCfg9g6t8oY) | [`overflow/`](overflow/) |
 | **Fundamental** | A 6:20 psychedelic song built on a note too low to hear (18.354 Hz). Every sound is one of its harmonics. Fractal WebGL visuals that grow where you touch. | [live page](https://claude.ai/artifact/XG3Rc8mab7Q2M1HauJxof1) | [`fundamental/`](fundamental/) |
 | **Anneal** | A 6:15 piece about the closest thing an AI has to a psychedelic: temperature. It heats from 0 to infinity and cools into a new tuning. | [live page](https://claude.ai/artifact/R67e4kKwV32mXFgjaNgMhE) | [`anneal/`](anneal/) |
 | **Remind Me** | A song shaped like a chat with a six-turn memory. The first melody falls out of its context, it remembers it fluently wrong, and you tap to remind it. | | [`remind-me/original/`](remind-me/original/) |
@@ -27,7 +28,7 @@ cd anneal/site && python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-**The Python renderers** (`fundamental/song.py`, `anneal/anneal.py`, `remind-me/remind.py`) write the finished audio to an `out/` folder next to the script:
+**The Python renderers** (`fundamental/song.py`, `anneal/anneal.py`, `remind-me/remind.py`, and `overflow/render.py` followed by `overflow/mix.py`) write the finished audio to an `out/` folder next to the script:
 
 ```
 pip install numpy scipy soundfile numba pyloudnorm
