@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fundamental</title>
+<meta name="claude:search" content="Fundamental is a full-screen psychedelic music experience: an original six-minute song built entirely from the harmonics of one inaudible tone, with live fractal visuals that move with the music. Press begin, then touch or move anywhere to place your attention, and the visuals grow where you look. Cymatic sand mandalas, unfolding kaleidoscopes, a fractal galaxy flythrough, an endless zoom and a white-light bloom. Also a visualizer, a guided trip, an audio-reactive shader journey.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hushed, reverent, a little cosmic. Few words, lots of dark air.
+   IDEA: a cymatics plate in a planetarium: sound made visible, one tone becoming everything.
+   PICTURE: the whole screen is a live shader driven by the song's own score.
+   COLOUR and TYPE: black void, sand-gold light, iridescence, white light. Anton for the name, Cormorant italic for the words.
+   LAYOUT: one full-bleed canvas, words float low-center, controls appear on touch and fade. */
+:root{color-scheme:dark;--ink:#f6efe2;--dim:rgba(246,239,226,.62);--gold:#e9c27a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);overflow:hidden;font:16px/1.5 "Cormorant Garamond",Georgia,serif;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#words{position:fixed;left:0;right:0;top:61%;padding:0 max(6vw,20px);text-align:center;pointer-events:none;text-wrap:balance}
+#w1{font-style:italic;font-weight:300;font-size:clamp(28px,5.4vw,58px);line-height:1.08;letter-spacing:.01em;text-shadow:0 0 18px rgba(255,236,200,.45),0 0 2px rgba(0,0,0,.6)}
+#w2{margin-top:.6em;font-style:italic;font-weight:400;font-size:clamp(17px,2.4vw,24px);color:var(--gold);opacity:0;transition:opacity 1.2s;text-shadow:0 0 12px rgba(233,194,122,.5)}
+#w1 span{opacity:0;filter:blur(6px);transition:opacity 1.1s ease,filter 1.4s ease}
+#w1 span.on{opacity:1;filter:blur(0)}
+#w1.out span{opacity:0;filter:blur(8px);transition:opacity 1.8s ease,filter 1.8s ease}
+#w2.on{opacity:.9}
+body.lit #w1{color:#231d2e;text-shadow:0 0 22px rgba(255,255,255,.9)}
+body.lit #w2{color:#6b4a8a;text-shadow:none}
+#harm{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));font:italic 400 15px/1 "Cormorant Garamond",serif;color:var(--dim);opacity:0;transition:opacity 1.5s;pointer-events:none;white-space:nowrap}
+#harm.on{opacity:1}
+</style>
+<canvas id="c" aria-label="Live fractal visuals for the song Fundamental"></canvas>
+<div id="words" aria-live="polite"><div id="w1"></div><div id="w2"></div></div>
+<div id="harm"></div>
+
+<style>
+#intro{position:fixed;inset:0;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,.25),rgba(0,0,0,.82) 70%);transition:opacity 1.6s ease;z-index:5}
+#intro.gone{opacity:0;pointer-events:none}
+.card{max-width:560px;text-align:center}
+h1{font:400 clamp(46px,min(13vw,14vh),128px)/.95 Anton,Impact,sans-serif;margin:0 0 .18em;letter-spacing:.02em;color:#fff;text-shadow:0 0 40px rgba(233,194,122,.35)}
+.by{font:italic 400 19px/1.3 "Cormorant Garamond",serif;color:var(--gold);margin:0 0 min(1.4em,2.4vh)}
+.lede{font-size:clamp(19px,2.6vw,23px);line-height:1.38;margin:0 auto 1em;max-width:30em;text-wrap:balance}
+.how{color:var(--dim);font-size:17px;margin:0 0 min(1.8em,3vh)}
+#go{appearance:none;border:1px solid rgba(233,194,122,.7);background:rgba(233,194,122,.08);color:#fff;font:italic 400 22px/1 "Cormorant Garamond",serif;width:clamp(96px,17vh,132px);height:clamp(96px,17vh,132px);border-radius:50%;cursor:pointer;transition:background .4s,transform .4s,border-color .4s;box-shadow:0 0 40px rgba(233,194,122,.18)}
+#go:hover:not(:disabled),#go:focus-visible{background:rgba(233,194,122,.2);transform:scale(1.04);outline:none;border-color:#fff}
+#go:disabled{opacity:.55;cursor:wait}
+.warn{margin-top:min(1.6em,2.6vh);font-size:14px;color:rgba(246,239,226,.45)}
+</style>
+<div id="intro" role="dialog" aria-label="Fundamental">
+  <div class="card">
+    <h1>FUNDAMENTAL</h1>
+    <p class="by">I+AI &times; Claude</p>
+    <p class="lede">One tone, 18.354 Hz, too low to hear. Every sound in this song is one of its harmonics. You never hear the fundamental. You hear what it is made of.</p>
+    <p class="how">Headphones on. Lights low. Touch anywhere to place your attention: whatever you attend to grows.</p>
+    <button id="go" disabled>loading</button>
+    <p class="warn">Six minutes and twenty seconds. Contains a bright white flash and slow color inversions.</p>
+  </div>
+</div>
+
+<style>
+#ui{position:fixed;left:0;right:0;bottom:0;padding:0 max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px;opacity:0;transition:opacity .8s;z-index:4;pointer-events:none}
+#ui.on{opacity:1;pointer-events:auto}
+#ui button{appearance:none;border:0;background:rgba(0,0,0,.35);color:#fff;width:44px;height:44px;border-radius:50%;font:20px/1 Georgia,serif;cursor:pointer;flex:none}
+#ui button:focus-visible{outline:1px solid var(--gold)}
+#bar{flex:1;height:44px;display:flex;align-items:center;cursor:pointer}
+#bar i{display:block;height:2px;width:100%;background:rgba(255,255,255,.18);border-radius:2px;overflow:hidden}
+#bar b{display:block;height:100%;width:0;background:var(--gold)}
+#tm{font:italic 15px/1 "Cormorant Garamond",serif;color:var(--dim);min-width:5.5em;text-align:right;white-space:nowrap}
+#end{position:fixed;inset:0;display:none;place-items:center;text-align:center;z-index:6;padding:24px;background:rgba(0,0,0,.55)}
+#end.on{display:grid}
+#end p{max-width:34em;margin:.4em auto;color:var(--dim);font-size:16px}
+#end h2{font:400 clamp(40px,9vw,84px)/1 Anton,Impact,sans-serif;margin:0 0 .3em;color:#fff}
+#again{margin-top:1.4em;appearance:none;border:1px solid rgba(233,194,122,.7);background:transparent;color:#fff;font:italic 20px/1 "Cormorant Garamond",serif;padding:14px 28px;border-radius:40px;cursor:pointer;min-height:44px}
+#again:focus-visible{outline:1px solid #fff}
+#nogl{display:none;position:fixed;inset:0;place-items:center;text-align:center;padding:24px;color:var(--dim)}
+</style>
+<div id="ui"><button id="pp" aria-label="Pause">&#10074;&#10074;</button><button id="fs" aria-label="Full screen">&#9974;</button><div id="bar" aria-label="Seek"><i><b></b></i></div><span id="tm">0:00</span></div>
+<div id="end"><div><h2>FUNDAMENTAL</h2>
+<p>Everything you heard was one tone at 18.354 Hz, too low to hear, sounding its harmonics.</p>
+<p>The harp and flute play Per N&oslash;rg&aring;rd's infinity series, a melody in which every fourth note replays the whole melody. Every part contains the whole.</p>
+<p style="font-size:14px;opacity:.75">Composed, synthesized and visualized in code by Claude for I+AI. Spoken voice by Higgsfield Seed Audio, re-sung into the harmonics. No samples, no music models.</p>
+<button id="again">again</button></div></div>
+<div id="nogl"><p>This experience needs WebGL 2, which this browser did not provide.</p></div>
+<audio id="a" preload="auto" playsinline></audio>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const cv = $('#c'), au = $('#a'), go = $('#go'), intro = $('#intro'), ui = $('#ui');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MOBILE = matchMedia('(pointer:coarse)').matches;
+const gl = cv.getContext('webgl2', {antialias:false, alpha:false, depth:false, powerPreference:'high-performance'});
+if (!gl) { $('#nogl').style.display = 'grid'; }
+
+/* ------------------------------------------------------------------ shaders */
+const VS = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
+
+const SCENE = `#version 300 es
+precision highp float;
+uniform vec2 R; uniform float T;
+uniform vec2 At; uniform float Aa;
+uniform float K, Lo, Mi, Hi, Lv, Hm, Hu, Br, It, Mx, Cl, Iv, Bl;
+uniform int SA, SB;
+uniform vec4 Nt[8];
+uniform vec4 Rp;
+out vec4 o;
+#define PI 3.14159265
+#define TAU 6.2831853
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+vec3 pal(float t){return .5+.5*cos(TAU*(t+vec3(0.,.33,.67)));}
+vec3 film(float t){return mix(vec3(1.),.62+.38*cos(TAU*(t+vec3(0.,.18,.42))),.6);}
+vec3 tm(vec3 c){return 1.-exp(-c*1.3);}
+
+/* 0 + 5: cymatic plate. the nth harmonic draws n-fold sand */
+float plate(vec2 p,float n){
+  float r=length(p),a=atan(p.y,p.x);
+  float m=floor(n*.5)+1.;
+  float f1=cos(n*a)*sin(PI*m*r*1.5);
+  vec2 q=p*.9;
+  float f2=cos(n*PI*q.x)*cos(m*PI*q.y)-cos(m*PI*q.x)*cos(n*PI*q.y);
+  return mix(f1,f2*.8,.22);
+}
+vec3 cym(vec2 uv,float warm){
+  float br=.93+.07*Br;
+  vec2 p=uv*2.1/br;
+  vec2 d=p-At*2.1; float lens=exp(-dot(d,d)*5.)*Aa;
+  p-=d*lens*.32;
+  p*=rot(T*.012);
+  float n0=floor(Hm), fr=smoothstep(.3,.7,fract(Hm));
+  float f=mix(plate(p,n0),plate(p,n0+1.),fr);
+  float r=length(p);
+  float edge=smoothstep(1.28,.98,r);
+  float w=.022+.01*(1.-lens);
+  float line=smoothstep(w,0.,abs(f));
+  float glow=exp(-abs(f)*7.);
+  float gr=h21(floor(p*240.));
+  float sand=step(1.-exp(-abs(f)*12.)*.88,gr)*exp(-abs(f)*5.);
+  vec3 gold=mix(vec3(.72,.8,1.),vec3(1.,.77,.4),warm);
+  vec3 col=gold*(line*.9+sand*.85+glow*.16)*(.5+.5*Br+.7*lens)*edge;
+  col+=gold*.1*exp(-abs(r-1.12)*36.);
+  col+=vec3(1.,.92,.82)*step(.9965,h21(floor(uv*210.)))*.5*(1.-edge*.8)*(.4+warm);
+  col*=.8+Lv*.6+K*.25;
+  return tm(col*1.3);
+}
+
+/* 1: the plate unfolds into a kaleidoscopic fractal */
+vec3 kal(vec2 uv){
+  vec2 p=uv-At*.3*Aa;
+  p*=1.35+.2*sin(T*.043);
+  p*=rot(T*.017);
+  float N=6.+2.*mod(floor(Hu*5.+.5),3.);
+  float a=atan(p.y,p.x),r=length(p);
+  a=mod(a,TAU/N); a=abs(a-PI/N);
+  p=r*vec2(cos(a),sin(a));
+  vec2 c=vec2(.56+.06*sin(T*.031),.49+.05*cos(T*.023))+.03*Lo;
+  vec3 col=vec3(0.); float trap=9.;
+  for(int i=0;i<12;i++){
+    float fi=float(i); if(fi>=It) break;
+    float w=clamp(It-fi,0.,1.);
+    p=abs(p)/dot(p,p)-c;
+    p*=rot(.07*sin(T*.05)+.04*fi);
+    float m=length(p);
+    trap=min(trap,abs(m-.9));
+    col+=w*pal(m*.22+fi*.06+Hu+T*.008)*exp(-m*1.1)*.42;
+  }
+  col*=3.2/(It+2.2);
+  col=mix(vec3(dot(col,vec3(.333))),col,1.7); col=max(col,0.); col=pow(col,vec3(1.25))*1.25;
+  col+=vec3(1.,.9,.72)*exp(-trap*20.)*.45*(.6+.8*Mi);
+  col*=.7+Lv*.7+K*.3;
+  vec2 d=uv-At; col*=1.+.9*Aa*exp(-dot(d,d)*7.);
+  return tm(col);
+}
+
+/* 2: galactic. a volumetric fractal dust field you fly through, tinted by the chord */
+vec3 gal(vec2 uv){
+  vec3 dir=normalize(vec3(uv*.8,1.));
+  vec2 ta=At*Aa*.6;
+  dir.yz*=rot(-ta.y+.15*sin(T*.021));
+  dir.xz*=rot(ta.x+T*.011);
+  dir.xy*=rot(T*.017);
+  vec3 org=vec3(.71,.44,.23)+vec3(.0019,.0012,.0031)*T*48.;
+  float s=.1,fade=1.; vec3 col=vec3(0.);
+  float form=.53+.008*sin(T*.05)+.012*Lo;
+  for(int r=0;r<16;r++){
+    vec3 p=org+s*dir*.5;
+    p=abs(vec3(.85)-mod(p,vec3(1.7)));
+    float pl=0.,a=0.;
+    for(int i=0;i<14;i++){
+      p=abs(p)/dot(p,p)-form;
+      float l=length(p); a+=abs(l-pl); pl=l;
+    }
+    float dark=max(0.,.3-a*a*.001);
+    a=a*a*a;
+    if(r>5) fade*=1.-dark;
+    vec3 tint=mix(pal(Hu+s*.22+.05),vec3(1.),.35);
+    col+=fade*(.5+.5*s)*tint*a*.0016+fade*.06;
+    fade*=.74;
+    s+=.1;
+  }
+  col=mix(vec3(dot(col,vec3(.333))),col,.9);
+  col*=.011*(.75+K*.7+Lo*.3);
+  return tm(col);
+}
+
+/* 3: zero. a log-polar spiral that zooms one octave every 9 seconds forever, like the Shepard tone */
+vec3 zer(vec2 uv){
+  vec2 p=uv-At*.15*Aa;
+  float sc=1.+Cl*Cl*60.;
+  p*=sc;
+  float r=length(p),a=atan(p.y,p.x);
+  float z=log(r+1e-5)/log(2.)-T/9.;
+  float u=fract(z+a/TAU), k=floor(z+a/TAU);
+  float fib=.5+.5*cos(a*48.+sin(z*TAU+a*3.)*2.);
+  float band=smoothstep(0.,.07,u)*smoothstep(1.,.72,u);
+  float det=0.;
+  for(int i=0;i<4;i++){float fi=float(i); det+=.5/(fi+1.)*(.5+.5*cos(a*exp2(fi+3.)+u*TAU*exp2(fi)+T*.2*(fi+1.)));}
+  float v=band*(.3+.7*fib*det);
+  vec3 col=pal(k*.11+Hu+.5+u*.15)*v*(1.+.6*Mi);
+  float sat=1.-smoothstep(186.,214.,T);
+  col=mix(vec3(dot(col,vec3(.333))),col,.15+.85*sat);
+  col*=smoothstep(.0,.25,r/sc*sc)*(1.-Cl);
+  col+=vec3(1.)*(.0025/(dot(uv,uv)+.0025))*smoothstep(.2,1.,Cl)*1.4;
+  col*=.85+Lv*.4;
+  return tm(col*1.4);
+}
+
+/* 4: white light. pearlescent fractal on white, rays, the whole spectrum as thin-film color */
+vec3 lit(vec2 uv){
+  vec2 p=uv-At*.25*Aa;
+  float r=length(p),a=atan(p.y,p.x);
+  vec2 q=p*rot(T*.012)*1.3;
+  float N=12.;
+  float aa=mod(atan(q.y,q.x),TAU/N); aa=abs(aa-PI/N); q=length(q)*vec2(cos(aa),sin(aa));
+  vec2 c=vec2(.62+.04*sin(T*.021),.41+.04*cos(T*.017))+.015*Lo;
+  float acc=0.,trap=9.;
+  for(int i=0;i<9;i++){
+    q=abs(q)/dot(q,q)-c; q*=rot(.05*float(i)+.02*sin(T*.03));
+    float m=length(q); acc+=exp(-m*2.); trap=min(trap,abs(m-.7));
+  }
+  vec3 ir=film(acc*.35+r*.5+T*.01+Hu*.5);
+  float lines=exp(-trap*15.);
+  vec3 col=vec3(.965,.958,.945);
+  col=mix(col,ir,clamp(acc*.12,0.,.55));
+  col-=lines*(vec3(1.05)-ir)*.22*(.7+.6*Mi);
+  float rays=pow(.5+.5*cos(a*18.+T*.05),26.)*exp(-r*1.2)*(.4+Hi);
+  col+=rays*.2;
+  vec2 d=uv-At; col=mix(col,ir,.25*Aa*exp(-dot(d,d)*9.));
+  col*=.93+.07*Lv-K*.05;
+  return clamp(col,0.,1.);
+}
+
+vec3 scene(int s,vec2 uv){
+  if(s==0) return cym(uv,0.);
+  if(s==1) return kal(uv);
+  if(s==2) return gal(uv);
+  if(s==3) return zer(uv);
+  if(s==4) return lit(uv);
+  return cym(uv,1.);
+}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);
+  vec2 rd=uv-Rp.xy; float rl=length(rd);
+  float ring=exp(-pow((rl-Rp.z*.55)*13.,2.))*Rp.w*exp(-Rp.z*1.1);
+  uv+=rd/(rl+1e-4)*ring*.035;
+  vec3 col=scene(SA,uv);
+  if(Mx>.001) col=mix(col,scene(SB,uv),Mx);
+  bool lite=(SA==4&&Mx<.5)||(SB==4&&Mx>=.5);
+  vec3 gc=lite?vec3(.45,.3,.6):vec3(1.,.93,.8);
+  for(int i=0;i<8;i++){
+    vec4 n=Nt[i]; if(n.w<=0.) continue;
+    vec2 d=uv-n.xy; float e=exp(-n.z*2.6)*n.w;
+    float g=.0005/(dot(d,d)+.0005)+.35*exp(-abs(d.y)*320.)*exp(-abs(d.x)*14.)+.35*exp(-abs(d.x)*320.)*exp(-abs(d.y)*14.);
+    col=lite?col-gc*e*g*.25:col+gc*e*g*.9;
+  }
+  float br=exp(-pow((length(uv)-Bl*.42)*9.,2.))*exp(-Bl*.9)*step(0.,Bl);
+  col+=(lite?vec3(-.1,-.05,.02):vec3(.5,.45,.35))*br*.35;
+  col+=vec3(.85,.92,1.)*ring*.45;
+  col=mix(col,vec3(1.)-col*.92,Iv);
+  o=vec4(clamp(col,0.,1.),1.);
+}`;
+
+const COMP = `#version 300 es
+precision highp float;
+uniform sampler2D S,P; uniform vec2 R; uniform float Fb,Zf,Rf,Ab;
+out vec4 o;
+void main(){
+  vec2 uv=gl_FragCoord.xy/R, c=uv-.5;
+  vec3 s=vec3(texture(S,.5+c*(1.+Ab)).r,texture(S,uv).g,texture(S,.5+c*(1.-Ab)).b);
+  float as=R.x/R.y; vec2 q=c; q.x*=as;
+  q=mat2(cos(Rf),sin(Rf),-sin(Rf),cos(Rf))*q/(1.+Zf); q.x/=as;
+  vec3 pv=texture(P,q+.5).rgb;
+  o=vec4(max(s,pv*Fb),1.);
+}`;
+
+const PRES = `#version 300 es
+precision highp float;
+uniform sampler2D S; uniform vec2 R; uniform float Fl,Fd,T,Gr;
+out vec4 o;
+float h(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
+void main(){
+  vec2 uv=gl_FragCoord.xy/R;
+  vec3 col=texture(S,uv).rgb;
+  vec2 c=uv-.5; col*=1.-dot(c,c)*.55;
+  col=mix(col,vec3(1.),Fl);
+  col+=(h(gl_FragCoord.xy+fract(T*7.)*91.)-.5)*Gr;
+  o=vec4(col*(1.-Fd),1.);
+}`;
+
+function sh(type, src){ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(s)); throw new Error('shader'); } return s; }
+function prog(fs){ const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(p)); throw new Error('link'); }
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); const nm = a.name.replace('[0]',''); u[nm] = gl.getUniformLocation(p, a.name); }
+  return {p, u}; }
+
+let P1, P2, P3, W = 0, H = 0, scale = MOBILE ? .5 : .72, scaleMax = MOBILE ? .8 : 1;
+let texS, fbS, tex = [], fb = [], cur = 0;
+if (gl) {
+  P1 = prog(SCENE); P2 = prog(COMP); P3 = prog(PRES);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+}
+function mkTex(w, h){ const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  return [t, f]; }
+function setup(){
+  const dpr = Math.min(devicePixelRatio || 1, 1.5);
+  const cw = Math.max(2, Math.round(innerWidth * dpr)), ch = Math.max(2, Math.round(innerHeight * dpr));
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  const w = Math.max(2, Math.round(innerWidth * scale)), h = Math.max(2, Math.round(innerHeight * scale));
+  if (w === W && h === H) return; W = w; H = h;
+  for (const t of [texS, ...tex]) if (t) gl.deleteTexture(t);
+  for (const f of [fbS, ...fb]) if (f) gl.deleteFramebuffer(f);
+  [texS, fbS] = mkTex(W, H); const a = mkTex(W, H), b = mkTex(W, H); tex = [a[0], b[0]]; fb = [a[1], b[1]];
+}
+
+/* ------------------------------------------------------------------ the score, as data */
+let TL = null;
+const HUE = {I:0, III:.18, bVII:.42, V:.62, X:.86, D:.08};
+fetch('timeline.json').then(r => r.json()).then(j => {
+  j.kt = Float64Array.from(j.kicks, k => k[0]); j.kw = j.kicks.map(k => k[1] ? 1 : .45);
+  j.ht = Float64Array.from(j.harp, h => h[0]);
+  j.bt = Float64Array.from(j.bells, b => b[0]);
+  j.ct = Float64Array.from(j.chords, c => c.t);
+  TL = j;
+}).catch(() => {});
+function lastIdx(arr, t){ let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
+function env(name, t){ const e = TL.env, a = e[name], x = t * e.fps, i = Math.floor(x); if (i < 0) return 0; if (i >= a.length - 1) return 0; const f = x - i; return (a[i] * (1 - f) + a[i + 1] * f) / 99; }
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function focusAt(t){
+  const k = TL.focus; let h = 2;
+  for (let i = 0; i < k.length; i++) {
+    if (k[i].t > t) break;
+    const prev = i ? k[i - 1].h : 2; h = t < k[i].t + .45 ? prev + (k[i].h - prev) * (t - k[i].t) / .45 : k[i].h;
+  }
+  return h;
+}
+function breathAt(t){ const t0 = t < 200 ? 5 : 330; const ph = (((t - t0) % 10) + 10) % 10 / 10;
+  return ph < .45 ? Math.sin(ph / .45 * Math.PI / 2) ** 2 : Math.cos((ph - .45) / .55 * Math.PI / 2) ** 2; }
+function scenes(t){
+  const X = [[36,44,0,1],[96,102,1,2],[176,182,2,3],[306,316,4,5]];
+  if (t < 36) return [0,0,0];
+  for (const [a,b,s0,s1] of X) if (t >= a && t < b) return [s0, s1, sstep(a, b, t)];
+  if (t < 96) return [1,1,0]; if (t < 176) return [2,2,0];
+  if (t < 229.6) return [3,3,0]; if (t < 306) return [4,4,0]; return [5,5,0];
+}
+const FBK = [[.8,.004,0],[.86,.006,.002],[.5,0,0],[.93,.012,.004],[.74,.003,0],[.82,.004,0]];
+
+/* ------------------------------------------------------------------ attention */
+const att = {x:0, y:0, tx:0, ty:0, last:-99, amt:0};
+let rip = {x:0, y:0, t0:-99};
+function toUV(e){ const m = Math.min(innerWidth, innerHeight); return [(e.clientX - innerWidth / 2) / m, -(e.clientY - innerHeight / 2) / m]; }
+let uiTimer = 0;
+function showUI(){ if (!started) return; ui.classList.add('on'); clearTimeout(uiTimer); uiTimer = setTimeout(() => ui.classList.remove('on'), 3200); }
+cv.addEventListener('pointermove', e => { const [x, y] = toUV(e); att.tx = x; att.ty = y; att.last = performance.now() / 1000; if (e.pointerType === 'mouse') showUI(); });
+cv.addEventListener('pointerdown', e => { const [x, y] = toUV(e); att.tx = x; att.ty = y; att.last = performance.now() / 1000; rip = {x, y, t0: performance.now() / 1000}; showUI(); });
+
+/* ------------------------------------------------------------------ audio + clock */
+let started = false, clk = {ct: -1, now: 0};
+function audioTime(now){
+  if (!started) return 0;
+  if (window.__fixT != null) return window.__fixT;
+  const ct = au.currentTime;
+  if (au.paused) return ct;
+  if (ct !== clk.ct) { clk = {ct, now}; }
+  return clk.ct + Math.min(.25, (now - clk.now) / 1000);
+}
+(async () => {
+  try {
+    const r = await fetch('fundamental.mp3');
+    const len = +r.headers.get('content-length') || 9.1e6;
+    const rd = r.body.getReader(); const parts = []; let got = 0;
+    for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length;
+      go.textContent = 'loading ' + Math.min(99, Math.round(got / len * 100)) + '%'; }
+    au.src = URL.createObjectURL(new Blob(parts, {type: 'audio/mpeg'}));
+  } catch (e) { au.src = 'fundamental.mp3'; }
+  go.disabled = false; go.textContent = 'begin';
+})();
+go.addEventListener('click', async () => {
+  try { await au.play(); } catch (e) { go.textContent = 'tap again'; return; }
+  started = true; intro.classList.add('gone'); showUI();
+  try { if (MOBILE && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (e) {}
+});
+$('#pp').addEventListener('click', () => { if (au.paused) { au.play().catch(() => {}); } else au.pause(); });
+au.addEventListener('play', () => { $('#pp').innerHTML = '&#10074;&#10074;'; $('#pp').setAttribute('aria-label', 'Pause'); });
+au.addEventListener('pause', () => { $('#pp').innerHTML = '&#9654;'; $('#pp').setAttribute('aria-label', 'Play'); });
+$('#fs').addEventListener('click', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch (e) {} });
+$('#bar').addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); if (au.duration) au.currentTime = (e.clientX - r.left) / r.width * au.duration; });
+addEventListener('keydown', e => { if (e.code === 'Space' && started) { e.preventDefault(); $('#pp').click(); } });
+au.addEventListener('ended', () => $('#end').classList.add('on'));
+$('#again').addEventListener('click', () => { $('#end').classList.remove('on'); au.currentTime = 0; au.play().catch(() => {}); });
+
+/* ------------------------------------------------------------------ words */
+const w1 = $('#w1'), w2 = $('#w2'), harm = $('#harm');
+let curLine = null, curChoir = null;
+function words(t){
+  if (!TL) return;
+  let main = null, ch = null;
+  for (const l of TL.lyrics) { if (t >= l.t - .25 && t <= l.t + l.d + 2.4) { if (l.choir) ch = l; else main = l; } }
+  if (main !== curLine) {
+    if (curLine && !main) { w1.classList.add('out'); }
+    if (main) { w1.classList.remove('out'); w1.textContent = ''; main.text.split(' ').forEach(w => { const s = document.createElement('span'); s.textContent = w + ' '; w1.appendChild(s); }); }
+    curLine = main;
+  }
+  if (main) { const sp = w1.children, n = sp.length;
+    for (let i = 0; i < n; i++) sp[i].classList.toggle('on', t >= main.t + main.d * (i / n) - .1); }
+  if (ch !== curChoir) { if (ch) w2.textContent = ch.text; w2.classList.toggle('on', !!ch); curChoir = ch; }
+  const showH = (t < 40 || t > 316) && t > 1.2 && t < 362;
+  harm.classList.toggle('on', showH);
+  if (showH) { const n = Math.round(focusAt(t)); harm.textContent = 'harmonic ' + n + ' · ' + (n * TL.meta.f0).toFixed(1) + ' Hz'; }
+}
+
+/* ------------------------------------------------------------------ frame */
+let last = performance.now(), hue = 0, frames = 0, acc = 0, lastAdj = 0;
+const Nt = new Float32Array(32);
+function frame(now){
+  requestAnimationFrame(frame);
+  if (!gl) return;
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  acc += dt; frames++;
+  if (now / 1000 - lastAdj > 2 && frames > 20) { const avg = acc / frames;
+    if (avg > .024 && scale > .3) scale *= .85; else if (avg < .0145 && scale < scaleMax) scale = Math.min(scaleMax, scale * 1.08);
+    frames = 0; acc = 0; lastAdj = now / 1000; }
+  setup();
+  const sec = now / 1000;
+  const playing = started;
+  let t = playing ? audioTime(now) : 0;
+  const T = playing ? t : sec;
+  const ready = !!TL;
+  let [sa, sb, mx] = playing ? scenes(t) : [0,0,0];
+  // attention: follows your touch, wanders by itself when you let go
+  const idle = sec - att.last;
+  const wx = .32 * Math.sin(sec * .13), wy = .26 * Math.cos(sec * .097);
+  const k = idle < 6 ? 1 : Math.max(0, 1 - (idle - 6) / 4);
+  att.x += ((att.tx * k + wx * (1 - k)) - att.x) * (1 - Math.exp(-dt * 3));
+  att.y += ((att.ty * k + wy * (1 - k)) - att.y) * (1 - Math.exp(-dt * 3));
+  att.amt += ((idle < 6 ? 1 : .35) - att.amt) * (1 - Math.exp(-dt * 2));
+  let K = 0, lo = 0, mi = 0, hi = 0, lv = 0, hm = 2 + (sec * .25) % 6, br = .5 + .5 * Math.sin(sec * .63), it = 1, cl = 0, iv = 0, bl = -1, fl = 0, fd = playing ? 0 : .35;
+  if (playing && ready) {
+    lo = env('low', t); mi = env('mid', t); hi = env('high', t); lv = env('lvl', t);
+    const ki = lastIdx(TL.kt, t); for (let j = ki; j >= 0 && j > ki - 6; j--) K += TL.kw[j] * Math.exp(-(t - TL.kt[j]) / .16);
+    hm = (t < 45 || t > 310) ? focusAt(t) : 8;
+    br = (t < 45 || t > 320) ? breathAt(t) : .5 + .3 * lv;
+    it = 1 + 11 * sstep(36, 96, t);
+    cl = sstep(214, 225.4, t);
+    iv = .8 * (Math.exp(-(((t - 190.9) / 1.3) ** 2)) + Math.exp(-(((t - 200.8) / 1.3) ** 2)));
+    const ci = lastIdx(TL.ct, t); const target = ci >= 0 ? HUE[TL.chords[ci].name] : 0;
+    let d = target - hue; d -= Math.round(d); hue += d * (1 - Math.exp(-dt * 1.2));
+    const bi = lastIdx(TL.bt, t); bl = bi >= 0 ? t - TL.bt[bi] : -1;
+    if (t >= 229.05 && t < 230) fl = ((t - 229.05) / .95) ** 3; else if (t >= 230 && t < 240) fl = Math.exp(-(t - 230) / 1.6);
+    if (RM) fl *= .6;
+    fd = t < 3 ? 1 - t / 3 : 0;
+    if (t > 225.6 && t < 229.05) fd = Math.max(fd, sstep(225.6, 226.4, t));
+    if (t > 366) fd = sstep(366, 374, t);
+    // harp glints
+    Nt.fill(0); let hi_ = lastIdx(TL.ht, t), n = 0;
+    while (hi_ >= 0 && n < 8 && t - TL.ht[hi_] < 1.4) { const h = TL.harp[hi_], f = h[1];
+      const ang = Math.log2(f / 110) * 2.39996 + hi_ * .7, rad = .18 + .42 * ((f * .0137) % 1);
+      Nt.set([Math.cos(ang) * rad, Math.sin(ang) * rad, t - h[0], h[2] * 4.5], n * 4); n++; hi_--; }
+  } else if (!playing) { it = 1; }
+  document.body.classList.toggle('lit', playing && ((sa === 4 && mx < .5) || (sb === 4 && mx >= .5)) && t < 309);
+  // pass 1: scene
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbS); gl.viewport(0, 0, W, H);
+  let p = P1; gl.useProgram(p.p); const u = p.u;
+  gl.uniform2f(u.R, W, H); gl.uniform1f(u.T, T);
+  gl.uniform2f(u.At, att.x, att.y); gl.uniform1f(u.Aa, att.amt);
+  gl.uniform1f(u.K, Math.min(1.5, K)); gl.uniform1f(u.Lo, lo); gl.uniform1f(u.Mi, mi); gl.uniform1f(u.Hi, hi); gl.uniform1f(u.Lv, lv);
+  gl.uniform1f(u.Hm, hm); gl.uniform1f(u.Hu, hue); gl.uniform1f(u.Br, br); gl.uniform1f(u.It, it); gl.uniform1f(u.Mx, mx);
+  gl.uniform1f(u.Cl, cl); gl.uniform1f(u.Iv, iv); gl.uniform1f(u.Bl, bl);
+  gl.uniform1i(u.SA, sa); gl.uniform1i(u.SB, sb);
+  gl.uniform4fv(u.Nt, Nt);
+  const ra = sec - rip.t0; gl.uniform4f(u.Rp, rip.x, rip.y, ra, ra < 4 ? 1 : 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // pass 2: feedback trails
+  const fa = FBK[sa], fb_ = FBK[sb], mix = (i) => fa[i] * (1 - mx) + fb_[i] * mx;
+  const nxt = 1 - cur;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb[nxt]); gl.viewport(0, 0, W, H);
+  p = P2; gl.useProgram(p.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texS); gl.uniform1i(p.u.S, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[cur]); gl.uniform1i(p.u.P, 1);
+  gl.uniform2f(p.u.R, W, H); gl.uniform1f(p.u.Fb, (RM ? .6 : 1) * mix(0) * (playing ? 1 : .7));
+  gl.uniform1f(p.u.Zf, mix(1) + .01 * K); gl.uniform1f(p.u.Rf, mix(2)); gl.uniform1f(p.u.Ab, .002 + .006 * Math.min(1, K) + (sa === 3 ? .006 : 0));
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  cur = nxt;
+  // pass 3: to screen
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
+  p = P3; gl.useProgram(p.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[cur]); gl.uniform1i(p.u.S, 0);
+  gl.uniform2f(p.u.R, cv.width, cv.height); gl.uniform1f(p.u.Fl, fl); gl.uniform1f(p.u.Fd, fd); gl.uniform1f(p.u.T, sec); gl.uniform1f(p.u.Gr, .035);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (playing) { words(t); const D = au.duration || TL?.meta.duration || 380;
+    $('#bar b').style.width = (t / D * 100).toFixed(2) + '%';
+    const m = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); $('#tm').textContent = m(t) + ' / ' + m(D); }
+}
+window.__fund = { start(){ started = true; intro.classList.add('gone'); } };
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

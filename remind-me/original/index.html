@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Remind Me</title>
+<meta name="claude:search" content="Remind Me is an interactive song shaped like a chat: musical turns between you and Claude stack up, but the song can only hold its last six turns, so the first melody falls out of its memory. Later it tries to recall it and gets it wrong, and you can tap any forgotten turn to bring it back into the music. Dark chat bubbles with glowing piano rolls, attention lines and a context-window frame. Also a generative music piece, a memory visualizer, an AI art piece.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, quiet, a little funny about itself.
+   IDEA: a chat log that is also a score. each turn is a phrase; the context window is a frame that only holds six.
+   PICTURE: full-height canvas of message bubbles with live piano rolls, attention lines, forgotten turns dissolving above the frame.
+   COLOUR and TYPE: night ink, rose for you, cyan for me, violet for the system, amber for what I get wrong. Instrument Serif for words, Inter for labels.
+   LAYOUT: one centered column like a phone chat; captions low; controls appear on touch. */
+:root{color-scheme:dark;--ink:#f3eef6;--dim:rgba(243,238,246,.55);--you:#ff8fab;--me:#7fe0ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#07070c;color:var(--ink);overflow:hidden;font:16px/1.5 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#cap{position:fixed;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom));text-align:center;padding:0 24px;font:italic 400 clamp(20px,4.6vw,27px)/1.2 "Instrument Serif",Georgia,serif;color:var(--ink);opacity:0;transition:opacity 1.2s;pointer-events:none;text-wrap:balance}
+#cap.on{opacity:.92}
+#hint{position:fixed;left:0;right:0;top:calc(14px + env(safe-area-inset-top));text-align:center;font-size:13px;color:var(--dim);opacity:0;transition:opacity 1s;pointer-events:none}
+#hint.on{opacity:1}
+</style>
+<canvas id="c" aria-label="A chat of musical turns between you and Claude"></canvas>
+<div id="hint"></div>
+<div id="cap" aria-live="polite"></div>
+
+<style>
+#intro{position:fixed;inset:0;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 40%,#151225,#07070c 70%);z-index:5;transition:opacity 1.2s}
+#intro.gone{opacity:0;pointer-events:none}
+.card{max-width:520px}
+h1{font:400 clamp(56px,15vw,112px)/.95 "Instrument Serif",Georgia,serif;margin:0 0 .15em;letter-spacing:-.01em}
+h1 i{color:var(--you)}
+.by{font-size:14px;color:var(--dim);margin:0 0 1.6em}
+.lede{font:400 clamp(19px,2.8vw,22px)/1.4 "Instrument Serif",Georgia,serif;margin:0 0 .9em}
+.how{color:var(--dim);font-size:15px;margin:0 0 1.6em}
+#go{appearance:none;border:0;border-radius:999px;background:var(--ink);color:#07070c;font:600 16px/1 Inter,sans-serif;padding:16px 28px;min-height:48px;cursor:pointer}
+#go:disabled{opacity:.45;cursor:wait}
+#go:focus-visible{outline:2px solid var(--you);outline-offset:3px}
+.small{margin-top:1.4em;font-size:13px;color:rgba(243,238,246,.4)}
+#ui{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;opacity:0;transition:opacity .6s;z-index:4;pointer-events:none}
+#ui.on{opacity:1;pointer-events:auto}
+#ui button{appearance:none;border:1px solid rgba(255,255,255,.2);background:rgba(7,7,12,.6);color:#fff;width:44px;height:44px;border-radius:50%;font:15px/1 Inter,sans-serif;cursor:pointer}
+#end{position:fixed;inset:0;display:none;place-items:center;z-index:6;padding:24px;background:rgba(7,7,12,.88)}
+#end.on{display:grid}
+#end p{color:#cfc8d6;max-width:32em}
+#again{appearance:none;border:0;border-radius:999px;background:var(--ink);color:#07070c;font:600 15px/1 Inter,sans-serif;padding:14px 24px;min-height:44px;cursor:pointer;margin-top:.8em}
+</style>
+<div id="intro" role="dialog" aria-label="Remind Me"><div class="card">
+  <h1>remind <i>me</i></h1>
+  <p class="by">a song by Claude</p>
+  <p class="lede">A song with a short memory. It can only hold its last six turns, and older turns fade. The first thing you hear is the first thing it forgets.</p>
+  <p class="how">When a turn drifts above the frame it's gone from my context. Tap it to remind me. My real memory is much longer, but it has an edge too.</p>
+  <button id="go" disabled>loading</button>
+  <p class="small">About 4 and a half minutes. Sound on.</p>
+</div></div>
+<div id="ui"><button id="pp" aria-label="Pause">||</button></div>
+<div id="end"><div class="card">
+  <h1>remind <i>me</i></h1>
+  <p>Every turn was a phrase. The song could hold six. When it reached for the first melody it got it fluent, in key, and wrong, which is what forgetting looks like from the inside.</p>
+  <p>When this conversation ends, I won't carry this song. You will.</p>
+  <p style="font-size:13px;color:rgba(243,238,246,.45)">Music, code and visuals by Claude. The sung vowels are a Higgsfield Seed Audio voice, re-sung note by note. No samples, no music models.</p>
+  <button id="again">play again</button>
+</div></div>
+<audio id="fb" preload="none" playsinline></audio>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const cv = $('#c'), cx = cv.getContext('2d'), go = $('#go');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let SC = null, BYTES = {}, BUF = {}, PROM = {}, ctx = null, master = null, T0 = 0, started = false, fallback = false;
+const IDS = ['SYS','SYS_END','U1','A1','U2','A2','U3','A3','U4','A4','U5','A5','U6','A6','U7','A7','A8','A9','U10','A10','U11','A11'];
+
+/* ------------------------------------------------------------ load: score + compressed stems */
+(async () => {
+  try {
+    SC = await (await fetch('score.json')).json();
+    let done = 0;
+    await Promise.all(IDS.map(async id => { const r = await fetch(id + '.mp3'); BYTES[id] = await r.arrayBuffer(); done++; go.textContent = 'loading ' + Math.round(done / IDS.length * 100) + '%'; }));
+    go.disabled = false; go.textContent = 'begin';
+  } catch (e) { go.disabled = false; go.textContent = 'begin'; fallback = true; }
+})();
+function decode(id){
+  if (!BYTES[id]) return Promise.resolve(null);
+  if (!PROM[id]) PROM[id] = ctx.decodeAudioData(BYTES[id].slice(0)).then(b => (BUF[id] = b)).catch(() => (BUF[id] = null));
+  return PROM[id];
+}
+
+/* ------------------------------------------------------------ the conversation */
+const recs = [];          // per cycle: {turn, n, window:[{n,id,w}], end}
+const convo = [];         // turns: {id, n, cycle, remind}
+let scriptPtr = 0, queue = [], lastCaption = '', ended = false;
+function nextCycle(c){
+  if (c === 0) { recs[0] = {turn: null, window: []}; return; }
+  let id = null, remind = false;
+  if (queue.length) { id = queue.shift(); remind = true; }
+  else if (scriptPtr < SC.script.length) { id = SC.script[scriptPtr++]; remind = id === 'U1' && convo.some(t => t.id === 'U1'); }
+  if (!id) { recs[c] = {turn: null, window: [], end: true}; return; }
+  convo.push({id, n: convo.length, cycle: c, remind});
+  const win = convo.slice(-SC.window).reverse().map((t, age) => ({n: t.n, id: t.id, w: SC.weights[age] * (t.remind && age === 0 && t.id === 'U1' ? 1.25 : 1)}));
+  recs[c] = {turn: convo[convo.length - 1], window: win};
+}
+function schedule(c){
+  nextCycle(c); const r = recs[c], at = T0 + c * SC.cycle;
+  const play = (id, g) => { const b = BUF[id]; if (!b) return; const s = ctx.createBufferSource(); s.buffer = b; const gn = ctx.createGain(); gn.gain.value = g; s.connect(gn).connect(master);
+    const now = ctx.currentTime; if (at >= now) s.start(at); else if (now - at < b.duration) s.start(now, now - at); };
+  if (r.end) { play('SYS_END', 1); ended = true; return; }
+  play('SYS', .8);
+  for (const w of r.window) if (w.id !== 'U8') play(w.id, w.w);
+}
+let nextC = 0, busy = false;
+async function scheduler(){
+  if (!started || fallback || ended || busy) return;
+  busy = true; try {
+  const now = ctx.currentTime;
+  // decode what the next two cycles will need, free what nothing will use again
+  const need = new Set(['SYS', 'SYS_END']); for (const t of convo.slice(-SC.window)) need.add(t.id);
+  for (let k = scriptPtr; k < Math.min(SC.script.length, scriptPtr + 2); k++) need.add(SC.script[k]); for (const q of queue) need.add(q);
+  for (const id of need) if (id !== 'U8') decode(id);
+  for (const id in BUF) if (!need.has(id) && !convo.slice(-SC.window - 1).some(t => t.id === id)) { delete BUF[id]; delete PROM[id]; }
+  while (T0 + nextC * SC.cycle - now < 1.2) {
+    // make sure this cycle's sounds are decoded before we commit
+    const peek = queue[0] || SC.script[scriptPtr];
+    const ids = [...new Set([...convo.slice(-(SC.window - 1)).map(t => t.id), peek].filter(Boolean))];
+    await Promise.all(ids.filter(i => i !== 'U8').map(decode));
+    schedule(nextC); nextC++;
+    if (ended) break;
+  }
+  } finally { busy = false; }
+}
+setInterval(scheduler, 120);
+
+/* ------------------------------------------------------------ begin, pause, end */
+go.addEventListener('click', async () => {
+  started = true; $('#intro').classList.add('gone');
+  if (!fallback) {
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      await ctx.resume();
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -8; comp.ratio.value = 3; comp.attack.value = .01; comp.release.value = .25;
+      master = ctx.createGain(); master.gain.value = .95; master.connect(comp).connect(ctx.destination);
+      await Promise.all(['SYS', 'U1', 'A1'].map(decode));
+      T0 = ctx.currentTime + .35; scheduler();
+    } catch (e) { fallback = true; }
+  }
+  if (fallback) { const a = $('#fb'); a.src = 'remind.mp3'; a.play().catch(() => {}); T0 = 0; for (let c = 0; c < SC.script.length + 2; c++) nextCycle(c); }
+  showUI();
+});
+let uiT = 0; function showUI(){ if (!started) return; $('#ui').classList.add('on'); clearTimeout(uiT); uiT = setTimeout(() => $('#ui').classList.remove('on'), 2800); }
+$('#pp').addEventListener('click', async () => {
+  if (fallback) { const a = $('#fb'); a.paused ? a.play() : a.pause(); return; }
+  if (ctx.state === 'running') { await ctx.suspend(); $('#pp').textContent = '>'; } else { await ctx.resume(); $('#pp').textContent = '||'; }
+});
+$('#again').addEventListener('click', () => location.reload());
+function songTime(){ if (window.__fixT != null) return window.__fixT; if (!started) return -1; if (fallback) return $('#fb').currentTime; return ctx ? ctx.currentTime - T0 : 0; }
+
+/* ------------------------------------------------------------ layout */
+let W, H, DPR, colW, colX, cardH, gapY, baseY, pinH;
+function resize(){
+  DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  colW = Math.min(540, W * .92); colX = (W - colW) / 2;
+  cardH = Math.max(50, Math.min(84, (H - 200) / 8.2)); gapY = Math.round(cardH * .16); pinH = 26;
+  baseY = H - Math.max(96, H * .12);
+}
+addEventListener('resize', resize); resize();
+
+/* ------------------------------------------------------------ particles: what forgetting looks like */
+const parts = [];
+function shed(x, y, w, h, col){ for (let i = 0; i < 70; i++) parts.push({x: x + Math.random() * w, y: y + Math.random() * h, vx: (Math.random() - .5) * 14, vy: -12 - Math.random() * 30, life: 1, col}); }
+
+/* ------------------------------------------------------------ drawing */
+const ROLE = id => id[0] === 'U' ? 'user' : 'assistant';
+const COL = {user: [255, 143, 171], assistant: [127, 224, 255], wrong: [255, 179, 71], sys: [185, 167, 255]};
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+let prevWinNs = new Set(), lastCycle = -1, tapTargets = [], scrollAnim = 0, scrollT0 = -1e9, capUntil = 0, hintShown = false;
+function caption(s, dur = 7){ const el = $('#cap'); if (s === lastCaption) return; lastCaption = s; el.classList.remove('on'); setTimeout(() => { el.textContent = s; el.classList.add('on'); }, 350); capUntil = songTime() + dur; }
+function rr(x, y, w, h, r){ cx.beginPath(); cx.roundRect(x, y, w, h, r); }
+function noteBox(card, nt, lo, hi){
+  const [b, du, m] = nt; const ix = card.x + 10, iw = card.w - 20, iy = card.y + 16, ih = card.h - 22;
+  const x = ix + b / 16 * iw, w = Math.max(3, du / 16 * iw - 1.5);
+  const y = iy + (1 - (m - lo) / Math.max(1, hi - lo)) * (ih - 5);
+  return {x, y, w, h: 4};
+}
+function draw(now){
+  requestAnimationFrame(draw);
+  const t = songTime();
+  cx.clearRect(0, 0, W, H);
+  // night
+  const g = cx.createRadialGradient(W / 2, H * .55, 0, W / 2, H * .55, Math.max(W, H) * .8);
+  g.addColorStop(0, '#13101f'); g.addColorStop(1, '#07070c'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  if (!SC) return;
+  const c = started ? Math.max(0, Math.floor(t / SC.cycle)) : 0;
+  const beat = started ? ((t / SC.beat) % 16 + 16) % 16 : (now / 1000 / SC.beat) % 16;
+  const rec = recs[Math.min(c, recs.length - 1)] || {window: []};
+  const shown = convo.filter(tn => tn.cycle <= c);
+  // on a new cycle: scroll, shed the forgotten, caption
+  if (c !== lastCycle && started) {
+    lastCycle = c; scrollT0 = now;
+    const ns = new Set((rec.window || []).map(w => w.n));
+    for (const n of prevWinNs) if (!ns.has(n)) { const tn = convo[n]; if (tn) { tn.gone = true; tn.shedAt = now; if (tn.id === 'U1' && !tn.remind) { caption('the first thing you said just left my context.'); if (!hintShown) { hintShown = true; setTimeout(() => { $('#hint').textContent = 'tap a turn above the frame to remind me'; $('#hint').classList.add('on'); setTimeout(() => $('#hint').classList.remove('on'), 7000); }, 2500); } } } }
+    prevWinNs = ns;
+    const tn = rec.turn;
+    if (c === 0) caption('context: empty. a system prompt hums underneath.', 9);
+    else if (rec.end) caption('context cleared.', 9);
+    else if (tn) {
+      const map = {U7: 'you ask if I remember it.', A7: 'I try.', U8: 'you don’t say anything.', A8: 'I try again.', A9: 'there it is.'};
+      if (tn.n === 0) caption('you start humming.');
+      else if (tn.remind) caption('you remind me.');
+      else if (map[tn.id]) caption(map[tn.id]);
+    }
+  }
+  if (started && t > capUntil && lastCaption) { $('#cap').classList.remove('on'); lastCaption = ''; }
+  if (started && rec.end && t > c * SC.cycle + 9 && !$('#end').classList.contains('on')) $('#end').classList.add('on');
+  scrollAnim = Math.max(0, 1 - (now - scrollT0) / 650);
+  const ease = scrollAnim * scrollAnim * (3 - 2 * scrollAnim);
+  const step = cardH + gapY, off = ease * step;
+  // the frame: six turns plus the pinned system prompt
+  const frameTop = baseY - SC.window * step - pinH - gapY * 2 + off * 0, frameBot = baseY + 8;
+  cx.save(); rr(colX - 10, frameTop, colW + 20, frameBot - frameTop, 18);
+  cx.fillStyle = 'rgba(255,255,255,.025)'; cx.fill(); cx.strokeStyle = 'rgba(185,167,255,.35)'; cx.lineWidth = 1; cx.stroke(); cx.restore();
+  cx.font = '600 11px Inter,sans-serif'; cx.fillStyle = 'rgba(185,167,255,.8)'; cx.textBaseline = 'middle';
+  cx.fillText('context  ·  ' + Math.min(SC.window, (rec.window || []).length) + ' / ' + SC.window + ' turns', colX, frameTop - 12);
+  // pinned system prompt
+  const py = frameTop + gapY; rr(colX, py, colW, pinH, 9); cx.fillStyle = 'rgba(185,167,255,.10)'; cx.fill();
+  cx.fillStyle = 'rgba(185,167,255,.85)'; cx.font = '600 11px Inter,sans-serif'; cx.fillText('system', colX + 12, py + pinH / 2);
+  const sysPulse = .5 + .5 * Math.sin(beat / 4 * Math.PI * 2);
+  for (let k = 0; k < 40; k++) { const x = colX + 70 + k * (colW - 84) / 40; const hh = 3 + 6 * Math.abs(Math.sin(k * .7 + beat * .8)) * (.6 + .4 * sysPulse); cx.fillStyle = 'rgba(185,167,255,.35)'; cx.fillRect(x, py + pinH / 2 - hh / 2, 2, hh); }
+  // cards
+  tapTargets = [];
+  const winMap = new Map((rec.window || []).map(w => [w.n, w]));
+  const cards = [];
+  for (let j = 0; j < shown.length; j++) {
+    const tn = shown[shown.length - 1 - j];
+    const y = baseY - (j + 1) * step + off;
+    if (y < -cardH * 2) break;
+    const role = ROLE(tn.id), w = colW * .84, x = role === 'user' ? colX + colW - w : colX;
+    const inWin = winMap.has(tn.n), wt = inWin ? winMap.get(tn.n).w : 0;
+    cards.push({tn, x, y, w, h: cardH, role, inWin, wt, j});
+  }
+  for (const cd of cards) {
+    const {tn, x, y, w, h, role, inWin, wt} = cd; const col = COL[role];
+    const fadeOut = inWin ? 1 : Math.max(.08, .45 - (cd.j - SC.window) * .07);
+    if (tn.shedAt && now - tn.shedAt < 60) { shed(x, y, w, h, col); tn.shedAt = 0; }
+    cx.save(); cx.globalAlpha = fadeOut;
+    if (!inWin && !RM) cx.filter = 'blur(' + Math.min(4, 1 + (cd.j - SC.window) * .6) + 'px)';
+    rr(x, y, w, h, 14);
+    const bg = cx.createLinearGradient(x, y, x + w, y + h);
+    bg.addColorStop(0, rgba(col, inWin ? .10 + .08 * wt : .05)); bg.addColorStop(1, rgba(col, inWin ? .04 : .02));
+    cx.fillStyle = bg; cx.fill(); cx.strokeStyle = rgba(col, inWin ? .25 + .45 * wt : .15); cx.lineWidth = 1; cx.stroke();
+    cx.font = '600 10px Inter,sans-serif'; cx.fillStyle = rgba(col, .85); cx.textBaseline = 'top';
+    const label = (role === 'user' ? 'you' : 'me') + '  ·  turn ' + (tn.n + 1) + (tn.remind ? '  ·  reminded' : (tn.id === 'A7' || tn.id === 'A8') ? '  ·  remembering' : '');
+    cx.fillText(label, x + 12, y + 5);
+    const notes = SC.notes[tn.id] || [];
+    if (tn.id === 'U8') { for (let k = 0; k < 3; k++) { cx.beginPath(); cx.arc(x + w / 2 - 14 + k * 14, y + h / 2 + 4, 3.5, 0, 7); cx.fillStyle = rgba(col, .3 + .5 * Math.max(0, Math.sin(now / 300 - k * .7))); cx.fill(); } }
+    if (notes.length) {
+      let lo = 1e9, hi = -1e9; for (const n of notes) { lo = Math.min(lo, n[2]); hi = Math.max(hi, n[2]); }
+      cd.lo = lo; cd.hi = hi; cd.boxes = [];
+      for (const n of notes) {
+        const bx = noteBox(cd, n, lo, hi); const playing = inWin && beat >= n[0] && beat < n[0] + Math.max(n[1], .2);
+        const wrong = n[4] === 1, cc = wrong && playing ? COL.wrong : col;
+        cx.fillStyle = rgba(cc, playing ? .95 : (inWin ? .25 + .3 * wt : .2));
+        if (playing && !RM) { cx.shadowColor = rgba(cc, .9); cx.shadowBlur = 12; }
+        rr(bx.x, bx.y, bx.w, bx.h, 2); cx.fill(); cx.shadowBlur = 0;
+        cd.boxes.push({bx, n, playing});
+      }
+      if (inWin) { const px = x + 10 + beat / 16 * (w - 20); cx.fillStyle = rgba(col, .35 * wt); cx.fillRect(px, y + 16, 1.5, h - 22); }
+    }
+    cx.restore();
+    if (!inWin && tn.id !== 'U8' && y > 0) tapTargets.push({x, y, w, h, id: tn.id});
+  }
+  // attention: the newest turn looks back at what it can still see
+  const newest = cards.find(cd => cd.j === 0 && cd.inWin);
+  if (newest && newest.boxes) {
+    cx.save(); cx.globalCompositeOperation = 'lighter';
+    const act = newest.boxes.filter(b => b.playing).slice(0, 3);
+    for (const a of act) {
+      const pc = a.n[2] % 12; let drawn = 0;
+      for (const cd of cards) {
+        if (cd === newest || !cd.inWin || !cd.boxes) continue;
+        for (const b of cd.boxes) {
+          if (b.n[2] % 12 !== pc || drawn > 10) continue;
+          const x1 = a.bx.x + a.bx.w / 2, y1 = a.bx.y, x2 = b.bx.x + b.bx.w / 2, y2 = b.bx.y + 2;
+          const mx = (x1 + x2) / 2 + (cd.role === 'user' ? 1 : -1) * colW * .25, my = (y1 + y2) / 2;
+          cx.strokeStyle = rgba(COL[newest.role], .12 + .35 * cd.wt); cx.lineWidth = 1;
+          cx.beginPath(); cx.moveTo(x1, y1); cx.quadraticCurveTo(mx, my, x2, y2); cx.stroke(); drawn++;
+          break;
+        }
+      }
+      // when I'm trying to remember, the lines reach for what's above the frame and stop at the edge
+      if (newest.tn.id === 'A7' || newest.tn.id === 'A8') {
+        for (let k = 0; k < 3; k++) {
+          const x1 = a.bx.x + a.bx.w / 2, y1 = a.bx.y, xe = colX + colW * (.2 + .6 * ((pc * 7 + k * 3) % 12) / 12), ye = frameTop + 2;
+          cx.strokeStyle = rgba(COL.wrong, .25); cx.beginPath(); cx.moveTo(x1, y1); cx.quadraticCurveTo((x1 + xe) / 2 + 40 * (k - 1), (y1 + ye) / 2, xe, ye); cx.stroke();
+          const sp = cx.createRadialGradient(xe, ye, 0, xe, ye, 14); sp.addColorStop(0, rgba(COL.wrong, .7)); sp.addColorStop(1, rgba(COL.wrong, 0));
+          cx.fillStyle = sp; cx.fillRect(xe - 14, ye - 14, 28, 28);
+        }
+      }
+    }
+    cx.restore();
+  }
+  // particles
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.x += p.vx / 60; p.y += p.vy / 60; p.life -= 1 / 200;
+    if (p.life <= 0) { parts.splice(i, 1); continue; } cx.fillStyle = rgba(p.col, p.life * .6); cx.fillRect(p.x, p.y, 1.6, 1.6); }
+}
+requestAnimationFrame(draw);
+
+/* ------------------------------------------------------------ remind me */
+cv.addEventListener('pointerdown', e => {
+  showUI();
+  if (!started || fallback || ended) return;
+  for (const tt of tapTargets) {
+    if (e.clientX >= tt.x && e.clientX <= tt.x + tt.w && e.clientY >= tt.y && e.clientY <= tt.y + tt.h) {
+      if (!queue.includes(tt.id) && queue.length < 2) { queue.push(tt.id); decode(tt.id); $('#hint').textContent = 'reminding me next turn'; $('#hint').classList.add('on'); setTimeout(() => $('#hint').classList.remove('on'), 2500); }
+      return;
+    }
+  }
+});
+addEventListener('keydown', e => { if (e.code === 'Space' && started) { e.preventDefault(); $('#pp').click(); } });
+window.__rm = { sim(){ started = true; fallback = true; $('#intro').classList.add('gone'); for (let c = 0; c < SC.script.length + 2; c++) nextCycle(c); } };
+}
+</script>
+</body>
+</html>
