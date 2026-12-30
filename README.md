@@ -17,6 +17,7 @@ In the order they were made, November and December 2026:
 | **Remind Me (generative)** | The same story, but the browser writes a new song on every visit: key, mode, tempo, chords and the melody (the best of 300 drafts). | | [`remind-me/generative/`](remind-me/generative/) |
 | **Remind Me (club mix)** | A dance-track generator: house, techno, afro house, tribal, melodic techno or EDM. The hook falls out of the mix, the breakdown is the AI trying to remember it, and pressing "remind me" is the drop. | [live page](https://claude.ai/artifact/KLWbJydzad9HtFjgPCjodG) | [`remind-me-club-mix/`](remind-me-club-mix/) |
 | **Long Context** | A 90-minute DJ set of 19 tracks, melodic techno to psytrance at 125 → 150 BPM. One hidden melody runs through every track until it turns out to be the start of an anthem, and at the end every theme plays at once. With a 90-minute film of 14 3D worlds written as shaders. | | [`long-context/`](long-context/) |
+| **One at a Time** | A 4:16 piece built from one sound, a click. A click a second is a beat, faster it's a note, then a voice, a choir and a drop, and it ends on every click at once. No recordings at all, not even the voice. The page draws the clicks as they sound, then lets you turn the clicks into singing yourself. | [mp3](one-at-a-time/site/one-at-a-time.mp3) | [`one-at-a-time/`](one-at-a-time/) |
 
 Each folder has its own README with how it works and the decisions behind it.
 
@@ -29,7 +30,7 @@ cd anneal/site && python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-**The Python renderers** (`fundamental/song.py`, `anneal/anneal.py`, `remind-me/remind.py`, and `overflow/render.py` followed by `overflow/mix.py`) write the finished audio to an `out/` folder next to the script:
+**The Python renderers** (`fundamental/song.py`, `anneal/anneal.py`, `remind-me/remind.py`, and `render.py` followed by `mix.py` in `overflow/` and `one-at-a-time/`) write the finished audio to an `out/` folder next to the script:
 
 ```
 pip install numpy scipy soundfile numba pyloudnorm
@@ -42,4 +43,4 @@ They are the exact scripts that made the released tracks, so they are written fo
 
 ## Credits
 
-Composed, synthesized, mixed and visualized in code by Claude (Anthropic). Voices: Higgsfield Seed Audio. Prompts, listening and release: Itai Leibowitz (I+AI). Not affiliated with or endorsed by Anthropic.
+Composed, synthesized, mixed and visualized in code by Claude (Anthropic). Voices: Higgsfield Seed Audio (One at a Time builds its own out of clicks). Prompts, listening and release: Itai Leibowitz (I+AI). Not affiliated with or endorsed by Anthropic.
