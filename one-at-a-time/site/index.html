@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One at a time</title>
+<meta name="claude:search" content="A four minute piece of music and light made from a single click, drawn live in the browser. One click a second speeds up until it is a voice, a choir, a beat and a choir again, and every point of light on the turning wheel is one of those clicks, drawn as it sounds. Afterwards the wheel is yours: hold and drag to turn clicks into singing, let go and it runs down. Audiovisual music, generative light show, playable sound toy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="font.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#000;color:#fff3e0;color-scheme:dark;font:300 17px/1.45 Jost,"Century Gothic",Futura,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid #fff3e0;outline-offset:2px}
+canvas:focus{outline:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.wheel #c{cursor:grab}.wheel #c:active{cursor:grabbing}.film.quiet #c{cursor:none}
+#words{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#words span{position:absolute;left:0;top:0;line-height:1;white-space:nowrap;opacity:0;text-shadow:0 0 .22em #000,0 0 .5em #000,0 0 .3em rgba(255,236,205,.35);will-change:transform,opacity}
+#start{position:fixed;left:0;right:0;bottom:0;padding:0 24px 34px;text-align:center}
+#start h1{font-size:clamp(34px,5.6vmin,52px);font-weight:300;line-height:1.05;margin:0 0 8px}
+#start p{margin:0 auto 16px;max-width:34em;opacity:.8}
+#start small{display:block;margin-top:12px;font-size:14px;opacity:.6}
+#go{padding:0 34px;min-height:54px;border-radius:27px;background:#fff3e0;color:#120c06;font-weight:400;font-size:19px;min-width:190px}
+#go:disabled{opacity:.55;cursor:default}
+#toy{padding:0 20px;margin-left:6px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:26px 22px 14px;display:flex;align-items:center;gap:14px;background:linear-gradient(transparent,#000c);transition:opacity .4s}
+.quiet #bar{opacity:0;pointer-events:none}
+#bar input{flex:1;height:44px;accent-color:#fff3e0;cursor:pointer}
+#time{font-variant-numeric:tabular-nums;font-size:15px;min-width:5.6em;text-align:center}
+#top{position:fixed;left:22px;top:12px;display:flex;align-items:center;gap:18px}
+#top b{font-weight:300;font-size:clamp(20px,3vmin,30px)}
+#keys{position:fixed;right:14px;top:10px;display:flex;gap:4px}
+#keys button{width:52px;height:60px;padding:6px 0 0;font-size:14px;line-height:1;opacity:.34}
+#keys button[aria-pressed=true]{opacity:1}
+#keys svg{display:block;width:28px;height:28px;margin:0 auto 6px;fill:none;stroke-width:1.6}
+footer{position:fixed;left:0;right:0;bottom:0;padding:0 6% 18px;pointer-events:none;text-align:center}
+#rate{font-size:clamp(24px,4vmin,38px);line-height:1.1;margin:0}
+#say{margin:4px 0 14px;opacity:.8}
+#track{position:relative;height:30px;font-size:14px}
+#track i{position:absolute;top:0;width:1px;height:7px;background:#fff3e0;opacity:.35}
+#track i.c{height:12px;opacity:.8}
+#track s{position:absolute;top:13px;text-decoration:none;white-space:nowrap;opacity:.7}
+#track u{position:absolute;top:-4px;width:9px;height:9px;margin-left:-4px;border-radius:50%;background:#fff3e0;box-shadow:0 0 14px #ffd9a0}
+#end{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:6px;opacity:0;pointer-events:none}
+#end b{font-weight:300;font-size:clamp(34px,6.1vmin,66px)}
+#end span{opacity:.6;font-size:clamp(15px,2.5vmin,26px)}
+@media(max-width:560px){#top b,#full{display:none}#bar{gap:8px;padding-left:14px;padding-right:14px}}
+@media(max-height:440px){#start{padding-bottom:14px}#start p{margin-bottom:8px}#start small{margin-top:6px}#say{margin-bottom:6px}footer{padding-bottom:8px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body class="start">
+<canvas id="c" tabindex="0" aria-label="The wheel. Hold and drag right to speed up the clicks, up or down to change the vowel. Arrow keys work too."></canvas>
+<div id="words" aria-hidden="true"></div>
+<div id="end" aria-hidden="true"><b>one at a time</b><span id="n"></span><span>Claude, December 2026</span></div>
+
+<section id="start">
+  <h1>one at a time</h1>
+  <p id="about">Four minutes of music made from one sound, a click. Every point of light is one of them, drawn as it plays. Then the wheel is yours.</p>
+  <button id="go">Play</button><button id="toy">Just give me the wheel</button>
+  <small>Sound on, headphones if you have them. There's fast flicker and moving patterns.</small>
+</section>
+
+<div id="bar" hidden>
+  <button id="pp" aria-label="Pause">Pause</button><span id="time">0:00</span>
+  <input id="seek" type="range" min="0" max="256" step="0.1" value="0" aria-label="Position">
+  <button id="full">Full screen</button><button id="leave">Wheel</button>
+</div>
+
+<div id="play" hidden>
+  <div id="top"><b>one at a time</b><button id="again">Play the film</button></div>
+  <div id="keys" role="group" aria-label="Voices"></div>
+  <footer><p id="rate">1 click a second</p><p id="say">Your turn. Hold and drag.</p><div id="track" aria-hidden="true"></div></footer>
+</div>
+
+<script src="engine.js"></script>
+<script src="stage.js"></script>
+<script src="film.js"></script>
+<script src="wheel.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), cv = $('c'), st = Stage(cv);
+if (!st) { $('about').textContent = "This needs WebGL 2, which this browser doesn't have switched on."; $('go').hidden = $('toy').hidden = true; }
+else {
+let ctx = null, film = null, loading = null, mode = 'start', src = null, buf = null, t0 = 0, pos = 0, playing = false, off = 0, idle = 0, last = performance.now(), slowN = 0, clock = 0;
+const wheel = Wheel(st, s => { if ($('rate').textContent !== s.rate) $('rate').textContent = s.rate; if ($('say').textContent !== s.say) $('say').textContent = s.say; $('dot').style.left = (s.L * 100).toFixed(2) + '%'; });
+
+// ---- the wheel's own controls
+const cols = ['#ffab4a', '#c98bff', '#4fc6ff'];
+$('keys').innerHTML = [4, 5, 6].map((n, i) => `<button id="v${n}" aria-pressed="true" aria-label="${n} clicks a turn, ${'CEG'[i]}"><svg viewBox="-16 -16 32 32" stroke="${cols[i]}"><polygon points="${Array.from({ length: n }, (_, k) => (13 * Math.sin(k / n * 6.2832)).toFixed(2) + ',' + (-13 * Math.cos(k / n * 6.2832)).toFixed(2)).join(' ')}"/></svg>${'CEG'[i]}</button>`).join('');
+[4, 5, 6].forEach((n, i) => $('v' + n).onclick = e => e.currentTarget.setAttribute('aria-pressed', !!wheel.voice(i)));
+let tr = ''; for (let o = 0; o <= 9; o++) for (const [k, d] of (o < 6 ? [0] : [0, .1699, .3219, .415, .585, .737, .9069]).entries()) if (o + d <= 9) tr += `<i class="${o >= 6 && !k ? 'c' : ''}" style="left:${(o + d) / 9 * 100}%"></i>`;
+$('track').innerHTML = tr + '<s style="left:0">clicks</s><s style="left:48%;transform:translateX(-50%)">a voice</s><s style="right:0">singing</s><u id="dot"></u>';
+
+// ---- modes
+const audio = () => { const A = window.AudioContext || window.webkitAudioContext; if (!ctx && A) ctx = new A({ latencyHint: 'interactive' }); if (ctx && ctx.state !== 'running') ctx.resume(); return ctx; };
+function go(m) { mode = m; document.body.className = m; $('start').hidden = m !== 'start'; $('bar').hidden = m !== 'film'; $('play').hidden = m !== 'wheel'; wheel.show(m === 'wheel'); $('end').style.opacity = 0; if (m === 'wheel') { try { history.replaceState(null, '', '#wheel'); } catch (_) {} } else if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} idle = performance.now(); }
+function stop() { if (src) { src.onended = null; try { src.stop(); } catch (_) {} src = null; } playing = false; $('pp').textContent = 'Play'; $('pp').setAttribute('aria-label', 'Play'); }
+function play(at) { stop(); pos = clamp(at, 0, 255.9); src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); t0 = ctx.currentTime + .06; src.start(t0, Math.max(0, pos + off)); playing = true; $('pp').textContent = 'Pause'; $('pp').setAttribute('aria-label', 'Pause'); }
+const where = () => playing ? clamp(pos + ctx.currentTime - t0 - Math.min(.12, ctx.outputLatency || ctx.baseLatency || 0), 0, 256) : pos;
+const steady = dt => { const w = where(); if (!playing || Math.abs(w - clock) > .08) clock = w; else { clock += dt; clock += (w - clock) * .1; } return clock; };   // the audio clock ticks in steps, the picture shouldn't
+async function load() {
+  let got = 0; const need = 11.6e6, b = $('go'); b.disabled = true; b.textContent = 'Loading';
+  film = await loadFilm(st, n => { got += n; b.textContent = 'Loading ' + Math.min(99, Math.round(got / need * 100)) + '%'; });
+  buf = await new Promise((ok, no) => { const p = ctx.decodeAudioData(film.audio, ok, no); if (p && p.then) p.then(ok, no); });
+  // mp3 decoders disagree about where a file starts, so find the first click and line up on it
+  const a = buf.getChannelData(0), sr = buf.sampleRate; let i = Math.floor(1.5 * sr); while (i < 3 * sr && Math.abs(a[i]) < .045) i++; off = i < 3 * sr ? i / sr - film.first : 0; if (Math.abs(off) > .12) off = 0;
+  $('n').textContent = film.count.toLocaleString('en-US') + ' clicks'; b.disabled = false; b.textContent = 'Play';
+}
+async function start() { audio(); if (!ctx) return; try { await (loading ||= load()); } catch (e) { console.error(e); loading = null; $('go').disabled = false; $('go').textContent = 'Try again'; return; } go('film'); play(0); }
+$('go').onclick = start; $('again').onclick = async () => { $('again').textContent = 'Loading'; await start(); $('again').textContent = 'Play the film'; };
+$('toy').onclick = $('leave').onclick = () => { stop(); audio(); go('wheel'); if (ctx) wheel.sound(ctx); cv.focus({ preventScroll: true }); };
+$('pp').onclick = () => { if (playing) { const p = where(); stop(); pos = p; } else { audio(); play(pos >= 255 ? 0 : pos); } };
+$('seek').oninput = e => { const p = +e.target.value; if (playing) play(p); else pos = p; };
+$('full').onclick = () => { const d = document, r = d.documentElement; const p = d.fullscreenElement ? d.exitFullscreen() : (r.requestFullscreen || r.webkitRequestFullscreen)?.call(r); if (p && p.catch) p.catch(() => {}); };
+
+// ---- hands and keys
+cv.addEventListener('pointerdown', e => { if (mode === 'wheel') { e.preventDefault(); cv.focus({ preventScroll: true }); try { cv.setPointerCapture(e.pointerId); } catch (_) {} audio(); if (ctx) wheel.sound(ctx); wheel.down(e); } else if (mode === 'film' && e.pointerType === 'mouse') $('pp').click(); });
+cv.addEventListener('pointermove', e => { if (mode === 'wheel') wheel.move(e); });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, () => { wheel.up(); if (mode === 'wheel') audio(); });
+for (const n of ['pointermove', 'pointerdown', 'keydown']) addEventListener(n, () => { idle = performance.now(); });
+addEventListener('keydown', e => { if (mode === 'film' && e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('pp').click(); } if (mode === 'film' && /Arrow(Left|Right)/.test(e.key) && e.target.tagName !== 'INPUT') { const p = clamp(where() + (e.key === 'ArrowRight' ? 5 : -5), 0, 255); playing ? play(p) : pos = p; } });
+cv.addEventListener('keydown', e => { if (mode === 'wheel' && /^Arrow/.test(e.key)) { e.preventDefault(); audio(); if (ctx) wheel.sound(ctx); wheel.key(e.key, true); } });
+cv.addEventListener('keyup', e => { if (mode === 'wheel') wheel.key(e.key, false); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'film' && playing) { const p = where(); stop(); pos = p; } else if (mode === 'wheel' && ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+addEventListener('resize', st.size); st.size();
+
+// ---- words
+const pool = Array.from({ length: 8 }, () => $('words').appendChild(document.createElement('span')));
+const write = list => { for (let i = 0; i < pool.length; i++) { const s = pool[i], w = list[i]; if (!w) { if (s.style.opacity !== '0') s.style.opacity = 0; continue; } if (s.textContent !== w[0]) s.textContent = w[0]; s.style.fontSize = Math.max(10, w[3] * innerHeight).toFixed(1) + 'px'; s.style.transform = `translate(${(w[1] * innerWidth).toFixed(1)}px,${(w[2] * innerHeight).toFixed(1)}px) translate(-50%,-54%)`; s.style.opacity = clamp(w[4]).toFixed(3); } };
+
+function tick(ms) {
+  requestAnimationFrame(tick); const raw = ms - last, dt = Math.min(.05, raw / 1000); last = ms;
+  if (raw > 34 && raw < 400 && !document.hidden) { if (++slowN > 50 && st.slow > .5) { st.slow *= .8; slowN = 0; st.size(); } } else slowN = Math.max(0, slowN - .5);   // too heavy for this machine: draw fewer pixels
+  if (mode === 'film') {
+    const t = steady(dt); document.body.classList.toggle('quiet', playing && ms - idle > 2200);
+    const w = film.draw(t); if (t >= 240) w.push(['all at once', .5, Math.min(.935, 1 - 92 / innerHeight), .056 * Math.max(.7, Math.min(1, innerWidth / innerHeight)), t < 247.6 ? 1 : clamp((250.2 - t) / 2.6)]); write(w);
+    $('end').style.opacity = clamp(Math.min(t - 251, (255.7 - t) / 1.1)); const T = $('time'), s = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') + ' / 4:16'; if (T.textContent !== s) T.textContent = s; if (document.activeElement !== $('seek') || playing) $('seek').value = t;
+    if (playing && t >= 255.8) { stop(); pos = 0; go('wheel'); wheel.sound(ctx); }
+  } else write(wheel.draw(dt, ms, mode === 'start'));
+}
+window.__at = t => { stop(); pos = t; };                                                  // for checking single frames
+addEventListener('hashchange', () => { if (location.hash === '#wheel' && mode !== 'wheel') { stop(); go('wheel'); } });
+if (location.hash === '#wheel') go('wheel');
+requestAnimationFrame(tick);
+}
+}
+</script>
+</body>
+</html>
